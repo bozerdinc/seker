@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Şeker Yükü Hesap Makinesi</title>
+    <style>
+        /* --- Temel Ayarlar & Sıfırlama --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: #f3f4f6; color: #111827; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 1rem; flex-direction: column; }
+        
+        /* --- Ana Kutu & Düzen --- */
+        .app-container { background: #ffffff; max-width: 450px; width: 100%; border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); overflow: hidden; }
+        .header { background: linear-gradient(135deg, #3b82f6, #4f46e5); padding: 1.5rem; text-align: center; color: white; }
+        .header h1 { font-size: 1.5rem; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 4px; }
+        .header p { font-size: 0.875rem; color: #dbeafe; opacity: 0.9; }
+        
+        .content-pad { padding: 1.5rem; }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 8px; }
+        
+        /* --- Girdi Alanları (Inputs) --- */
+        .input-wrapper { position: relative; display: flex; align-items: center; }
+        .input-wrapper svg { position: absolute; left: 12px; color: #6b7280; width: 18px; height: 18px; }
+        .input-wrapper .unit { position: absolute; right: 12px; color: #6b7280; font-size: 0.875rem; font-weight: 500;}
+        .input-wrapper input { width: 100%; padding: 12px 40px; border: 1px solid #d1d5db; border-radius: 8px; background: #f9fafb; font-size: 1rem; outline: none; transition: all 0.2s; color: #111827;}
+        .input-wrapper input:focus { border-color: #4f46e5; background: #fff; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+        
+        /* --- Onay Kutuları (Checkboxes) --- */
+        .checkbox-title { display: flex; align-items: center; gap: 6px; font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 10px; }
+        .checkbox-title svg { color: #6366f1; width: 16px; height: 16px; }
+        .checkbox-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .checkbox-label { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid #e5e7eb; border-radius: 8px; cursor: pointer; font-size: 0.75rem; color: #4b5563; transition: 0.2s; user-select: none; }
+        .checkbox-label:hover { background: #f9fafb; border-color:#d1d5db; }
+        .checkbox-label input[type="checkbox"] { width: 16px; height: 16px; accent-color: #4f46e5; cursor: pointer; }
+        
+        /* --- Ayarlar Akordeon --- */
+        .settings { margin-top: 1.5rem; margin-bottom: 1.5rem; }
+        .settings summary { display: flex; justify-content: space-between; align-items: center; font-size: 0.875rem; color: #6b7280; font-weight: 600; cursor: pointer; list-style: none; user-select: none; transition: color 0.2s; }
+        .settings summary:hover { color: #4f46e5; }
+        .settings summary::-webkit-details-marker { display: none; }
+        .settings summary .flex-wrap { display: flex; align-items: center; }
+        .settings summary svg.icon-gear { width: 16px; height: 16px; margin-right: 6px; }
+        .settings summary svg.icon-chevron { width: 16px; height: 16px; transition: transform 0.3s; }
+        .settings[open] summary svg.icon-chevron { transform: rotate(180deg); }
+        
+        .settings-content { margin-top: 12px; animation: fadeIn 0.3s ease-out; }
+        .settings-content label { display: block; font-size: 0.75rem; color: #4b5563; margin-bottom: 6px; font-weight: 500;}
+        .settings-content input { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.875rem; background: #f9fafb; outline: none; }
+        .settings-content input:focus { border-color: #4f46e5; }
+        .settings-content p { font-size: 0.65rem; color: #9ca3af; margin-top: 6px; line-height: 1.4;}
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* --- Buton --- */
+        .btn-calc { width: 100%; padding: 14px; background: #4f46e5; color: white; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.2s; box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2); }
+        .btn-calc:hover { background: #4338ca; }
+        .btn-calc svg { width: 18px; height: 18px; }
+        
+        /* --- Sonuç Alanı --- */
+        .results-section { background: #f9fafb; border-top: 1px solid #e5e7eb; padding: 1.5rem; display: none; }
+        .results-section.show { display: block; animation: fadeIn 0.4s ease-out; }
+        .total-title { text-align: center; font-size: 1.125rem; font-weight: 600; color: #111827; }
+        .total-value { text-align: center; font-size: 2.25rem; font-weight: 800; color: #4f46e5; margin-bottom: 1rem; }
+        
+        .cubes-box { background: white; border-radius: 12px; padding: 1.25rem 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e5e7eb; text-align: center; }
+        .cubes-box p { font-size: 0.875rem; color: #4b5563; font-weight: 500;}
+        .cubes-box h4 { font-size: 1.5rem; font-weight: 800; color: #1f2937; margin: 8px 0; }
+        
+        /* --- Şeker Küpleri Görselleştirme --- */
+        .sugar-cube-container { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 16px; min-height: 40px; }
+        .sugar-cube { width: 26px; height: 26px; background-color: white; border: 1px solid #d1d5db; border-radius: 4px; box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.08), inset -2px -2px 4px rgba(0,0,0,0.03); animation: popIn 0.3s ease-out forwards; opacity: 0; transform: scale(0.5); }
+        .sugar-cube.fraction { background: linear-gradient(to right, white var(--fraction), transparent var(--fraction)); border-right: none; position: relative; }
+        .sugar-cube.fraction::after { content: ''; position: absolute; top: -1px; right: 0; bottom: -1px; border-right: 1px dashed #d1d5db; }
+        @keyframes popIn { to { opacity: 1; transform: scale(1); } }
+        
+        /* --- Egzersiz Alanı --- */
+        .exercise-box { margin-top: 1rem; background: white; border-radius: 12px; padding: 1.25rem 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e5e7eb; }
+        .exercise-box h4 { font-size: 0.875rem; font-weight: 700; text-align: center; color: #374151; margin-bottom: 12px; }
+        .exercise-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; }
+        .ex-card { padding: 10px 4px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; }
+        .ex-card.walk { background: #eff6ff; border: 1px solid #bfdbfe; }
+        .ex-card.run { background: #fef2f2; border: 1px solid #fecaca; }
+        .ex-card.bike { background: #f0fdf4; border: 1px solid #bbf7d0; }
+        .ex-icon { font-size: 1.5rem; margin-bottom: 6px; }
+        .ex-name { font-size: 0.65rem; text-transform: uppercase; color: #6b7280; letter-spacing: 0.05em; font-weight: 700; }
+        .ex-val { font-size: 0.95rem; font-weight: 800; color: #111827; margin-top: 4px; }
+        .ex-note { font-size: 0.65rem; color: #9ca3af; text-align: center; margin-top: 12px; line-height: 1.4;}
+        
+        /* --- Uyarılar (Alerts) --- */
+        .alert-box { margin-top: 1rem; padding: 12px; border-radius: 8px; font-size: 0.8rem; display: none; align-items: flex-start; gap: 10px; line-height: 1.5; border: 1px solid transparent; font-weight: 500;}
+        .alert-box.show { display: flex; }
+        .alert-box svg { flex-shrink: 0; width: 18px; height: 18px; margin-top: 2px; }
+        
+        .alert-orange { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
+        .alert-orange svg { color: #ea580c; }
+        
+        .alert-green { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
+        .alert-green svg { color: #22c55e; }
+        
+        .alert-yellow { background: #fefce8; color: #854d0e; border-color: #fef08a; }
+        .alert-yellow svg { color: #eab308; }
+        
+        .alert-red { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+        .alert-red svg { color: #ef4444; }
+        
+        .footer-note { margin-top: 1.5rem; text-align: center; font-size: 0.75rem; color: #6b7280; max-width: 450px; line-height: 1.5; }
+        
+        /* --- Hata Mesajı --- */
+        .error-toast { background: #fee2e2; border: 1px solid #ef4444; color: #b91c1c; padding: 12px; border-radius: 8px; font-size: 0.875rem; margin-bottom: 1.5rem; font-weight: 600; animation: pulse 2s infinite; display: flex; align-items: center; gap: 8px;}
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- Üst Başlık (Header) -->
+        <div class="header">
+            <h1>
+                <!-- Küp İkonu (SVG) -->
+                <svg fill="none" stroke="currentColor" stroke-width="2" width="24" height="24" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                Şeker Yükü Hesaplayıcı
+            </h1>
+            <p>Paketli gıdalardaki gizli şekeri görün</p>
+        </div>
+
+        <!-- Form Alanı -->
+        <div class="content-pad" id="inputSection">
+            
+            <div class="form-group">
+                <label for="sugarPer100g">100g/ml'deki Şeker Miktarı (g)</label>
+                <div class="input-wrapper">
+                    <!-- Kaşık İkonu -->
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 7c0-3.3 2.7-6 6-6s6 2.7 6 6v14a2 2 0 0 1-4 0V7z"></path></svg>
+                    <input type="number" id="sugarPer100g" min="0" step="0.1" placeholder="Örn: 10.5">
+                    <span class="unit">g</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="portionSize">Tüketilecek Miktar (g/ml)</label>
+                <div class="input-wrapper">
+                    <!-- Terazi İkonu -->
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"></path><path d="M5 16h11"></path></svg>
+                    <input type="number" id="portionSize" min="0" step="1" placeholder="Örn: 250">
+                    <span class="unit">g/ml</span>
+                </div>
+            </div>
+
+            <!-- İçindekiler / Gizli Şeker -->
+            <div>
+                <div class="checkbox-title">
+                    <!-- Büyüteç İkonu -->
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    İçindekilerde şunlar var mı? (İsteğe bağlı)
+                </div>
+                <div class="checkbox-grid">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="hasInvert">
+                        <span>İnvert Şeker Şurubu</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="hasGlucose">
+                        <span>Glikoz / Fruktoz Şurubu</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="hasWhey">
+                        <span>Peynir Altı Suyu Tozu</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="hasMaltodextrin">
+                        <span>Maltodekstrin</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Ayarlar (Gelişmiş) -->
+            <details class="settings group">
+                <summary>
+                    <div class="flex-wrap">
+                        <svg class="icon-gear" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                        Ayarlar
+                    </div>
+                    <svg class="icon-chevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="settings-content">
+                     <label for="cubeWeight">Bir Küp Şeker Ağırlığı (g)</label>
+                     <input type="number" id="cubeWeight" value="3" min="1" step="0.1">
+                     <p>*Türkiye'de standart bir küp şeker genellikle 3 gram civarındadır.</p>
+                </div>
+            </details>
+
+            <button type="button" class="btn-calc" onclick="calculateSugar()">
+                <!-- Hesap Makinesi İkonu -->
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="14" x2="16" y2="18"></line><path d="M16 10h.01"></path><path d="M12 10h.01"></path><path d="M8 10h.01"></path><path d="M12 14h.01"></path><path d="M8 14h.01"></path><path d="M12 18h.01"></path><path d="M8 18h.01"></path></svg>
+                Hesapla
+            </button>
+        </div>
+
+        <!-- Sonuç Bölümü -->
+        <div id="resultSection" class="results-section">
+            <h3 class="total-title">Toplam Şeker Miktarı</h3>
+            <p class="total-value" id="totalSugarText">0g</p>
+            
+            <div class="cubes-box">
+                <p>Bu miktar yaklaşık olarak şuna eşittir:</p>
+                <h4><span id="cubeCountText">0</span> Küp Şeker</h4>
+                
+                <div id="visualRepresentation" class="sugar-cube-container">
+                    <!-- JavaScript buraya küpleri ekleyecek -->
+                </div>
+            </div>
+
+            <!-- İçindekiler Uyarısı -->
+            <div id="ingredientsWarning" class="alert-box alert-orange">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                <span id="ingredientsWarningText"></span>
+            </div>
+
+            <!-- Egzersiz Karşılıkları -->
+            <div class="exercise-box">
+                <h4>Bu Şekeri Yakmak İçin Gereken Süre</h4>
+                <div class="exercise-grid">
+                    <div class="ex-card walk">
+                        <div class="ex-icon">🚶</div>
+                        <p class="ex-name">Yürüyüş</p>
+                        <p class="ex-val"><span id="walkTime">0</span> dk</p>
+                    </div>
+                    <div class="ex-card run">
+                        <div class="ex-icon">🏃</div>
+                        <p class="ex-name">Koşu</p>
+                        <p class="ex-val"><span id="runTime">0</span> dk</p>
+                    </div>
+                    <div class="ex-card bike">
+                        <div class="ex-icon">🚴</div>
+                        <p class="ex-name">Bisiklet</p>
+                        <p class="ex-val"><span id="cycleTime">0</span> dk</p>
+                    </div>
+                </div>
+                <p class="ex-note">*Sadece şekerden alınan <span id="sugarCalories" style="font-weight: bold;">0</span> kaloriyi yakmak için ortalama değerlerdir.</p>
+            </div>
+
+            <!-- Sağlık Uyarısı / DSÖ -->
+            <div id="healthContext" class="alert-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                <span id="healthContextText"></span>
+            </div>
+        </div>
+    </div>
+
+    <p class="footer-note">Bilgi: Dünya Sağlık Örgütü (DSÖ), yetişkinler için günlük ilave şeker tüketiminin alınan toplam enerjinin %10'unu geçmemesini önermektedir (ideal olarak %5 veya altı, yaklaşık 25g veya 6-8 küp şeker).</p>
+
+    <!-- JavaScript - Tamamen Dahili -->
+    <script>
+        function calculateSugar() {
+            const sugarPer100gStr = document.getElementById('sugarPer100g').value;
+            const portionSizeStr = document.getElementById('portionSize').value;
+            const cubeWeightStr = document.getElementById('cubeWeight').value;
+
+            if (!sugarPer100gStr || !portionSizeStr) {
+                showError("Lütfen hem 100g'daki şeker miktarını hem de porsiyon miktarını girin.");
+                return;
+            }
+
+            const sugarPer100g = parseFloat(sugarPer100gStr);
+            const portionSize = parseFloat(portionSizeStr);
+            const cubeWeight = parseFloat(cubeWeightStr) || 3;
+
+            if (sugarPer100g < 0 || portionSize < 0 || cubeWeight <= 0) {
+                 showError("Lütfen geçerli pozitif sayılar girin.");
+                 return;
+            }
+
+            // Hesaplamalar
+            const totalSugar = (sugarPer100g / 100) * portionSize;
+            const numberOfCubes = totalSugar / cubeWeight;
+
+            const hasInvert = document.getElementById('hasInvert').checked;
+            const hasGlucose = document.getElementById('hasGlucose').checked;
+            const hasWhey = document.getElementById('hasWhey').checked;
+            const hasMaltodextrin = document.getElementById('hasMaltodextrin').checked;
+
+            displayResults(totalSugar, numberOfCubes, hasInvert, hasGlucose, hasWhey, hasMaltodextrin);
+        }
+
+        function displayResults(totalSugar, numberOfCubes, hasInvert, hasGlucose, hasWhey, hasMaltodextrin) {
+            const resultSection = document.getElementById('resultSection');
+            const totalSugarText = document.getElementById('totalSugarText');
+            const cubeCountText = document.getElementById('cubeCountText');
+            const visualRep = document.getElementById('visualRepresentation');
+            
+            const healthContext = document.getElementById('healthContext');
+            const healthContextText = document.getElementById('healthContextText');
+            const ingredientsWarning = document.getElementById('ingredientsWarning');
+            const ingredientsWarningText = document.getElementById('ingredientsWarningText');
+            
+            const walkTime = document.getElementById('walkTime');
+            const runTime = document.getElementById('runTime');
+            const cycleTime = document.getElementById('cycleTime');
+            const sugarCalories = document.getElementById('sugarCalories');
+
+            // Paneli göster
+            resultSection.classList.add('show');
+
+            // Değerleri Yaz
+            totalSugarText.textContent = `${Math.round(totalSugar * 10) / 10}g`;
+            cubeCountText.textContent = (Math.round(numberOfCubes * 10) / 10).toString();
+
+            // Küpleri Temizle ve Oluştur
+            visualRep.innerHTML = '';
+            const fullCubes = Math.floor(numberOfCubes);
+            const fraction = numberOfCubes - fullCubes;
+
+            for (let i = 0; i < fullCubes; i++) {
+                const cube = document.createElement('div');
+                cube.className = 'sugar-cube';
+                cube.style.animationDelay = `${i * 0.05}s`;
+                visualRep.appendChild(cube);
+            }
+
+            if (fraction > 0.1) {
+                const partialCube = document.createElement('div');
+                partialCube.className = 'sugar-cube fraction';
+                partialCube.style.setProperty('--fraction', `${fraction * 100}%`);
+                partialCube.style.animationDelay = `${fullCubes * 0.05}s`;
+                visualRep.appendChild(partialCube);
+            }
+
+            // Egzersiz ve Kalori
+            const kcal = totalSugar * 4;
+            sugarCalories.textContent = Math.round(kcal);
+            walkTime.textContent = Math.ceil(kcal / 5);
+            runTime.textContent = Math.ceil(kcal / 10);
+            cycleTime.textContent = Math.ceil(kcal / 8);
+
+            // İçindekiler Uyarısı
+            let warnings = [];
+            if (hasInvert || hasGlucose) {
+                warnings.push("İnvert şeker veya glikoz şurubu kana çok hızlı karışır; bu durum ani kan şekeri yükselmelerine, insülin direncine ve daha çabuk acıkmaya yol açabilir.");
+            }
+            if (hasMaltodextrin) {
+                warnings.push("Maltodekstrinin glisemik indeksi (kana karışma hızı) sofra şekerinden bile yüksektir.");
+            }
+            if (hasWhey) {
+                warnings.push("Peynir altı suyu tozu gizli bir laktoz (süt şekeri) kaynağıdır ve besin tablosundaki toplam şeker yüküne katkıda bulunur.");
+            }
+            
+            if (warnings.length > 0) {
+                ingredientsWarningText.innerHTML = "<strong>Dikkat:</strong> " + warnings.join(" ");
+                ingredientsWarning.classList.add('show');
+            } else {
+                ingredientsWarning.classList.remove('show');
+            }
+
+            // DSÖ Sağlık Bağlamı
+            healthContext.className = 'alert-box show'; // Sıfırla
+            if (totalSugar <= 10) {
+                healthContext.classList.add('alert-green');
+                healthContextText.textContent = "Bu miktar günlük limitin altındadır, ancak dengeli tüketmeye özen gösterin.";
+            } else if (totalSugar <= 25) {
+                healthContext.classList.add('alert-yellow');
+                healthContextText.textContent = "Bu miktar ideal günlük ilave şeker sınırına yakındır veya eşittir (DSÖ: ~25g). Günün geri kalanına dikkat edin.";
+            } else {
+                healthContext.classList.add('alert-red');
+                healthContextText.textContent = "Uyarı: Bu miktar DSÖ'nün ideal günlük ilave şeker sınırını (25g) aşmaktadır!";
+            }
+        }
+
+        function showError(message) {
+             const existingError = document.getElementById('error-msg');
+             if(existingError) existingError.remove();
+
+             const errorDiv = document.createElement('div');
+             errorDiv.id = 'error-msg';
+             errorDiv.className = 'error-toast';
+             errorDiv.innerHTML = `
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span>${message}</span>
+             `;
+             
+             const inputSection = document.getElementById('inputSection');
+             inputSection.insertBefore(errorDiv, inputSection.firstChild);
+
+             setTimeout(() => {
+                 const msg = document.getElementById('error-msg');
+                 if(msg) msg.remove();
+             }, 3500);
+        }
+
+        // Enter tuşu ile hesaplama
+        document.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                calculateSugar();
+            }
+        });
+    </script>
+</body>
+</html>
